@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>傳聲筒｜把這台的聲音放到另一台播</title>
+<meta name="description" content="一台產生六位數代碼，另一台輸入代碼，就能播放第一台的聲音。不用安裝 App，瀏覽器打開就能用。">
+<meta name="theme-color" content="#121311">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="傳聲筒">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/plex-mono-digits.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.3 18.7a9.5 9.5 0 0 1 0-13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3"/><circle cx="12" cy="14.5" r="3.6"/><circle cx="12" cy="6.8" r="1.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+</svg>
+
+<header class="top">
+  <button class="back" id="back" type="button" hidden aria-label="回到首頁"><svg><use href="#i-back"/></svg></button>
+  <a class="mark" href="./" aria-label="傳聲筒首頁"><span class="mark-dot"></span>傳聲筒</a>
+</header>
+
+<main>
+  <!-- 首頁 -->
+  <section class="view" id="v-home" data-active>
+    <h1>把這台的聲音，<br>放到另一台播。</h1>
+    <p class="lede">一台產生代碼，另一台輸入代碼，聲音就會跟過去。不用裝 App。</p>
+    <div class="choices">
+      <button class="choice" id="go-host" type="button">
+        <span class="choice-icon"><svg><use href="#i-cast"/></svg></span>
+        <span class="choice-title">生成代碼</span>
+        <span class="choice-sub">這台是聲音來源。用電腦的 Chrome 或 Edge。</span>
+      </button>
+      <button class="choice" id="go-join" type="button">
+        <span class="choice-icon"><svg><use href="#i-speaker"/></svg></span>
+        <span class="choice-title">輸入代碼</span>
+        <span class="choice-sub">這台當喇叭。手機、平板、電腦都可以。</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 來源端 -->
+  <section class="view" id="v-host">
+    <div class="pane" id="host-intro">
+      <h2>分享這台的聲音</h2>
+      <ol class="steps">
+        <li>按下面的按鈕，瀏覽器會問要分享什麼。</li>
+        <li>選「整個螢幕」，並打開「同時分享系統音訊」。</li>
+        <li>畫面不會傳出去，只傳聲音。</li>
+      </ol>
+      <button class="btn btn-primary" id="host-start" type="button"><svg><use href="#i-cast"/></svg>開始並產生代碼</button>
+      <p class="note" id="host-error" role="alert"></p>
+    </div>
+
+    <div class="pane" id="host-live" hidden>
+      <p class="label">在另一台輸入這組代碼</p>
+      <div class="code-row">
+        <output class="code" id="code" aria-live="polite"></output>
+        <button class="icon-btn" id="copy" type="button" aria-label="複製代碼"><svg><use href="#i-copy"/></svg></button>
+      </div>
+      <div class="host-grid">
+        <div class="qr" id="qr" role="img" aria-label="用相機掃描，直接打開輸入代碼的頁面"></div>
+        <div class="host-side">
+          <p class="status" id="host-status"><span class="dot"></span><span>等待另一台連線</span></p>
+          <div class="meter" id="host-meter" aria-hidden="true"></div>
+          <p class="hint">也可以用另一台的相機掃描 QR 碼。這個分頁要保持開著。</p>
+        </div>
+      </div>
+      <button class="btn btn-quiet" id="host-stop" type="button"><svg><use href="#i-stop"/></svg>停止分享</button>
+    </div>
+  </section>
+
+  <!-- 喇叭端 -->
+  <section class="view" id="v-join">
+    <form class="pane" id="join-form" novalidate>
+      <h2>輸入另一台的代碼</h2>
+      <label class="cells" for="code-input">
+        <span class="sr">六位數代碼</span>
+        <input id="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" enterkeyhint="go">
+        <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
+      </label>
+      <button class="btn btn-primary" id="join-btn" type="submit" disabled><svg><use href="#i-speaker"/></svg>連線並播放</button>
+      <p class="note" id="join-error" role="alert"></p>
+    </form>
+
+    <div class="pane" id="join-live" hidden>
+      <p class="status" id="join-status"><span class="dot"></span><span>連線中</span></p>
+      <div class="meter meter-big" id="join-meter" aria-hidden="true"></div>
+      <div class="gain">
+        <div class="gain-head">
+          <label for="gain"><svg><use href="#i-vol"/></svg>增益</label>
+          <output id="gain-value" for="gain"></output>
+        </div>
+        <input type="range" id="gain" min="0" max="600" step="10">
+        <div class="gain-marks" aria-hidden="true"><span>0%</span><span>100%</span><span>600%</span></div>
+      </div>
+      <button class="btn btn-primary" id="tap-play" type="button" hidden>點一下繼續播放</button>
+      <button class="btn btn-quiet" id="join-stop" type="button"><svg><use href="#i-stop"/></svg>中斷連線</button>
+      <audio id="sink" playsinline></audio>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
