@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>傳聲筒｜把這台的聲音放到另一台播</title>
-<meta name="description" content="一台產生六位數代碼，另一台輸入代碼，就能播放第一台的聲音。不用安裝 App，瀏覽器打開就能用。">
+<title>Tincan · Play one device's sound on another</title>
+<meta name="description" content="Get a 6-digit code on one device, type it on another, and hear the first device's sound there. Runs in the browser. Nothing to install.">
 <meta name="theme-color" content="#121311">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="傳聲筒">
+<meta name="apple-mobile-web-app-title" content="Tincan">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-mono-digits.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -26,86 +27,87 @@
 </svg>
 
 <header class="top">
-  <button class="back" id="back" type="button" hidden aria-label="回到首頁"><svg><use href="#i-back"/></svg></button>
-  <a class="mark" href="./" aria-label="傳聲筒首頁"><span class="mark-dot"></span>傳聲筒</a>
+  <button class="back" id="back" type="button" hidden aria-label="Back to start"><svg><use href="#i-back"/></svg></button>
+  <a class="mark" href="./" aria-label="Tincan home"><span class="mark-dot"></span>Tincan</a>
 </header>
 
 <main>
-  <!-- 首頁 -->
+  <!-- Start -->
   <section class="view" id="v-home" data-active>
-    <h1>把這台的聲音，<br>放到另一台播。</h1>
-    <p class="lede">一台產生代碼，另一台輸入代碼，聲音就會跟過去。不用裝 App。</p>
+    <h1>Use any screen as a speaker.</h1>
+    <p class="lede">Get a code on the device making the sound, type it on the one you want to hear it from. There's no app to install.</p>
     <div class="choices">
       <button class="choice" id="go-host" type="button">
         <span class="choice-icon"><svg><use href="#i-cast"/></svg></span>
-        <span class="choice-title">生成代碼</span>
-        <span class="choice-sub">這台是聲音來源。用電腦的 Chrome 或 Edge。</span>
+        <span class="choice-title">Get a code</span>
+        <span class="choice-sub">Send sound from this device. Needs Chrome or Edge on a computer.</span>
       </button>
       <button class="choice" id="go-join" type="button">
         <span class="choice-icon"><svg><use href="#i-speaker"/></svg></span>
-        <span class="choice-title">輸入代碼</span>
-        <span class="choice-sub">這台當喇叭。手機、平板、電腦都可以。</span>
+        <span class="choice-title">Enter a code</span>
+        <span class="choice-sub">Play sound on this device. Any phone, tablet or computer.</span>
       </button>
     </div>
   </section>
 
-  <!-- 來源端 -->
+  <!-- Sender -->
   <section class="view" id="v-host">
     <div class="pane" id="host-intro">
-      <h2>分享這台的聲音</h2>
+      <h2>Share this device's sound</h2>
       <ol class="steps">
-        <li>按下面的按鈕，瀏覽器會問要分享什麼。</li>
-        <li>選「整個螢幕」，並打開「同時分享系統音訊」。</li>
-        <li>畫面不會傳出去，只傳聲音。</li>
+        <li>Click the button and your browser will ask what to share.</li>
+        <li>Pick <b>Entire screen</b> and turn on <b>Share system audio</b>.</li>
+        <li>Your screen isn't sent anywhere, just the sound.</li>
       </ol>
-      <button class="btn btn-primary" id="host-start" type="button"><svg><use href="#i-cast"/></svg>開始並產生代碼</button>
+      <button class="btn btn-primary" id="host-start" type="button"><svg><use href="#i-cast"/></svg>Start and get a code</button>
       <p class="note" id="host-error" role="alert"></p>
     </div>
 
     <div class="pane" id="host-live" hidden>
-      <p class="label">在另一台輸入這組代碼</p>
+      <p class="label">Type this on the other device</p>
       <div class="code-row">
         <output class="code" id="code" aria-live="polite"></output>
-        <button class="icon-btn" id="copy" type="button" aria-label="複製代碼"><svg><use href="#i-copy"/></svg></button>
+        <button class="icon-btn" id="copy" type="button" aria-label="Copy code"><svg><use href="#i-copy"/></svg></button>
       </div>
       <div class="host-grid">
-        <div class="qr" id="qr" role="img" aria-label="用相機掃描，直接打開輸入代碼的頁面"></div>
+        <div class="qr" id="qr" role="img" aria-label="QR code that opens Tincan with this code filled in"></div>
         <div class="host-side">
-          <p class="status" id="host-status"><span class="dot"></span><span>等待另一台連線</span></p>
+          <p class="status" id="host-status"><span class="dot"></span><span>Waiting for the other device</span></p>
           <div class="meter" id="host-meter" aria-hidden="true"></div>
-          <p class="hint">也可以用另一台的相機掃描 QR 碼。這個分頁要保持開著。</p>
+          <p class="hint">Or scan the QR code with the other device's camera. Leave this tab open while you listen.</p>
         </div>
       </div>
-      <button class="btn btn-quiet" id="host-stop" type="button"><svg><use href="#i-stop"/></svg>停止分享</button>
+      <button class="btn btn-quiet" id="host-stop" type="button"><svg><use href="#i-stop"/></svg>Stop sharing</button>
     </div>
   </section>
 
-  <!-- 喇叭端 -->
+  <!-- Speaker -->
   <section class="view" id="v-join">
     <form class="pane" id="join-form" novalidate>
-      <h2>輸入另一台的代碼</h2>
+      <h2>Enter the code</h2>
+      <p class="label">It's the 6 digits showing on the other device.</p>
       <label class="cells" for="code-input">
-        <span class="sr">六位數代碼</span>
+        <span class="sr">6-digit code</span>
         <input id="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" enterkeyhint="go">
         <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
       </label>
-      <button class="btn btn-primary" id="join-btn" type="submit" disabled><svg><use href="#i-speaker"/></svg>連線並播放</button>
+      <button class="btn btn-primary" id="join-btn" type="submit" disabled><svg><use href="#i-speaker"/></svg>Connect</button>
       <p class="note" id="join-error" role="alert"></p>
     </form>
 
     <div class="pane" id="join-live" hidden>
-      <p class="status" id="join-status"><span class="dot"></span><span>連線中</span></p>
+      <p class="status" id="join-status"><span class="dot"></span><span>Connecting</span></p>
       <div class="meter meter-big" id="join-meter" aria-hidden="true"></div>
       <div class="gain">
         <div class="gain-head">
-          <label for="gain"><svg><use href="#i-vol"/></svg>增益</label>
+          <label for="gain"><svg><use href="#i-vol"/></svg>Boost</label>
           <output id="gain-value" for="gain"></output>
         </div>
         <input type="range" id="gain" min="0" max="600" step="10">
         <div class="gain-marks" aria-hidden="true"><span>0%</span><span>100%</span><span>600%</span></div>
       </div>
-      <button class="btn btn-primary" id="tap-play" type="button" hidden>點一下繼續播放</button>
-      <button class="btn btn-quiet" id="join-stop" type="button"><svg><use href="#i-stop"/></svg>中斷連線</button>
+      <button class="btn btn-primary" id="tap-play" type="button" hidden>Tap to resume</button>
+      <button class="btn btn-quiet" id="join-stop" type="button"><svg><use href="#i-stop"/></svg>Disconnect</button>
       <audio id="sink" playsinline></audio>
     </div>
   </section>

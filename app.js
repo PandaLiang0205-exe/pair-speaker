@@ -1,13 +1,13 @@
-// 傳聲筒：來源端用 getDisplayMedia 擷取系統聲音，透過 PeerJS（WebRTC）傳給輸入代碼的裝置。
-// 代碼就是來源端在 PeerJS 公用伺服器上的 ID（加前綴），聲音本身走裝置之間的直連。
+// Tincan: the sender captures system audio with getDisplayMedia and streams it over WebRTC (PeerJS)
+// to whoever enters its code. The code is the sender's PeerJS ID (with a prefix); audio goes device to device.
 (() => {
   'use strict';
 
-  const PREFIX = 'chuanshengtong-v1-';
+  const PREFIX = 'tincan-speaker-v1-';
   const $ = id => document.getElementById(id);
   const views = { home: $('v-home'), host: $('v-host'), join: $('v-join') };
 
-  // ---------- 小工具 ----------
+  // ---------- helpers ----------
   function show(name) {
     for (const [k, el] of Object.entries(views)) {
       if (k === name) el.setAttribute('data-active', ''); else el.removeAttribute('data-active');
@@ -21,7 +21,7 @@
     el.lastElementChild.textContent = text;
   }
 
-  // 高音質：立體聲 Opus、256 kbps
+  // Better quality: stereo Opus at 256 kbps
   const hiFi = sdp => sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1;maxaveragebitrate=256000');
 
   let wakeLock = null;
@@ -31,10 +31,10 @@
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener('release', () => { wakeLock = null; });
       } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
-    } catch (e) { /* 不支援就算了 */ }
+    } catch (e) { /* not supported, skip */ }
   }
 
-  // 音量表：跟著真實音訊跳
+  // Level meter driven by the real audio
   function makeMeter(el, bars) {
     el.innerHTML = '<i></i>'.repeat(bars);
     const items = [...el.children];
@@ -43,7 +43,7 @@
       run(analyser) {
         cancelAnimationFrame(raf);
         const data = new Uint8Array(analyser.frequencyBinCount);
-        // 用對數分布，讓低頻到高頻都看得到
+        // log spacing so lows and highs both show
         const edges = items.map((_, i) => Math.floor(Math.pow(data.length * 0.7, (i + 1) / bars)));
         const tick = () => {
           analyser.getByteFrequencyData(data);
@@ -63,7 +63,7 @@
     };
   }
 
-  // ---------- 來源端 ----------
+  // ---------- sender ----------
   const host = { peer: null, stream: null, calls: new Map(), ctx: null, meter: makeMeter($('host-meter'), 24) };
 
   function newCode() {
@@ -91,15 +91,15 @@
 
   function updateHostStatus() {
     const n = host.calls.size;
-    if (n) setStatus($('host-status'), 'live', `正在播放到 ${n} 台裝置`);
-    else setStatus($('host-status'), 'wait', '等待另一台連線');
+    if (n) setStatus($('host-status'), 'live', n === 1 ? 'Playing on 1 device' : `Playing on ${n} devices`);
+    else setStatus($('host-status'), 'wait', 'Waiting for the other device');
   }
 
   async function startHost() {
     const err = $('host-error');
     err.textContent = '';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      err.textContent = '這個瀏覽器不能分享系統聲音。請在電腦上用 Chrome 或 Edge 開這個網頁。';
+      err.textContent = "This browser can't share system audio. Open this page in Chrome or Edge on a computer.";
       return;
     }
     const btn = $('host-start');
@@ -114,18 +114,18 @@
       });
     } catch (e) {
       btn.removeAttribute('aria-busy');
-      err.textContent = e.name === 'NotAllowedError' ? '已取消分享。再按一次就能重新選擇。' : '無法分享：' + e.message;
+      err.textContent = e.name === 'NotAllowedError' ? "Sharing was cancelled. Click the button to try again." : "Couldn't start sharing: " + e.message;
       return;
     }
     stream.getVideoTracks().forEach(t => t.stop());
     const audio = stream.getAudioTracks();
     if (!audio.length) {
       btn.removeAttribute('aria-busy');
-      err.textContent = '沒有抓到聲音。重新按一次，選「整個螢幕」，並打開「同時分享系統音訊」。';
+      err.textContent = "No sound came through. Try again, pick Entire screen and turn on Share system audio.";
       return;
     }
     host.stream = new MediaStream(audio);
-    audio[0].addEventListener('ended', stopHost); // 從瀏覽器的「停止分享」關掉時
+    audio[0].addEventListener('ended', stopHost); // user hit the browser's own Stop sharing
 
     host.ctx = new AudioContext();
     const an = host.ctx.createAnalyser();
@@ -165,7 +165,7 @@
       if (e.type === 'unavailable-id' && tries < 5) { peer.destroy(); openPeer(tries + 1); return; }
       if (e.type === 'peer-unavailable') return;
       $('host-start').removeAttribute('aria-busy');
-      $('host-error').textContent = '連不上配對伺服器，請檢查網路後再試一次。（' + e.type + '）';
+      $('host-error').textContent = "Can't reach the pairing server. Check your connection and try again. (" + e.type + ")";
     });
   }
 
@@ -182,7 +182,7 @@
     $('host-start').removeAttribute('aria-busy');
   }
 
-  // ---------- 喇叭端 ----------
+  // ---------- speaker ----------
   const join = { peer: null, conn: null, call: null, ctx: null, gain: null, src: null, timer: 0, meter: makeMeter($('join-meter'), 40) };
   const input = $('code-input'), cells = [...document.querySelectorAll('.cell')], cellsBox = input.parentElement;
 
@@ -203,7 +203,7 @@
   input.addEventListener('focus', () => cellsBox.classList.add('focus'));
   input.addEventListener('blur', () => cellsBox.classList.remove('focus'));
 
-  // Web Audio：增益 → 限幅器 → 音量表 → 喇叭
+  // Web Audio: gain -> limiter -> meter -> output
   function setupAudio() {
     if (join.ctx) { join.ctx.resume(); return; }
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -238,13 +238,13 @@
   }
 
   function startJoin(code) {
-    setupAudio(); // 在使用者點擊時建立，iOS 才會讓它出聲
+    setupAudio(); // created inside the tap so iOS lets it play
     $('join-error').textContent = '';
     $('join-btn').setAttribute('aria-busy', 'true');
 
     const peer = new Peer({ debug: 0 });
     join.peer = peer;
-    join.timer = setTimeout(() => failJoin('連線逾時。確認兩台都連得上網路，再試一次。'), 15000);
+    join.timer = setTimeout(() => failJoin("Couldn't connect in time. Make sure both devices are online, then try again."), 15000);
 
     peer.on('open', () => {
       join.conn = peer.connect(PREFIX + code, { reliable: true });
@@ -256,7 +256,7 @@
       call.on('stream', stream => {
         clearTimeout(join.timer);
         const sink = $('sink');
-        sink.srcObject = stream; sink.muted = true; // 掛在 audio 元素上串流才會流動，實際聲音走 Web Audio
+        sink.srcObject = stream; sink.muted = true; // the stream only flows if attached to an element; the sound itself goes through Web Audio
         sink.play().catch(() => {});
         if (join.src) join.src.disconnect();
         join.src = join.ctx.createMediaStreamSource(stream);
@@ -264,27 +264,27 @@
         $('join-btn').removeAttribute('aria-busy');
         $('join-form').hidden = true;
         $('join-live').hidden = false;
-        setStatus($('join-status'), 'live', `正在播放 ${code.slice(0, 3)} ${code.slice(3)} 的聲音`);
+        setStatus($('join-status'), 'live', `Playing sound from ${code.slice(0, 3)} ${code.slice(3)}`);
         $('tap-play').hidden = join.ctx.state === 'running';
         keepAwake(true);
       });
       call.on('close', () => { if (join.peer) endedByHost(); });
       const pc = call.peerConnection;
       if (pc) pc.addEventListener('connectionstatechange', () => {
-        if (pc.connectionState === 'failed') failJoin('兩台裝置無法直接連線。請讓兩台連到同一個 Wi-Fi 再試。');
-        if (pc.connectionState === 'disconnected') setStatus($('join-status'), 'wait', '訊號不穩，重新連線中');
-        if (pc.connectionState === 'connected') setStatus($('join-status'), 'live', `正在播放 ${code.slice(0, 3)} ${code.slice(3)} 的聲音`);
+        if (pc.connectionState === 'failed') failJoin("These two devices can't reach each other. Put them on the same Wi-Fi and try again.");
+        if (pc.connectionState === 'disconnected') setStatus($('join-status'), 'wait', "Connection dropped. Reconnecting…");
+        if (pc.connectionState === 'connected') setStatus($('join-status'), 'live', `Playing sound from ${code.slice(0, 3)} ${code.slice(3)}`);
       });
     });
     peer.on('error', e => {
-      if (e.type === 'peer-unavailable') failJoin('找不到這組代碼。確認另一台還停在顯示代碼的畫面。');
-      else failJoin('連不上配對伺服器，請檢查網路後再試一次。（' + e.type + '）');
+      if (e.type === 'peer-unavailable') failJoin("No device has that code. Check the other device is still showing it.");
+      else failJoin("Can't reach the pairing server. Check your connection and try again. (" + e.type + ")");
     });
   }
 
   function endedByHost() {
     leaveJoin(false);
-    $('join-error').textContent = '另一台已停止分享。';
+    $('join-error').textContent = "The other device stopped sharing.";
   }
 
   function leaveJoin(clearCode = true) {
@@ -303,7 +303,7 @@
     if (clearCode) { input.value = ''; paintCells(); }
   }
 
-  // ---------- 事件 ----------
+  // ---------- events ----------
   $('go-host').addEventListener('click', () => { history.pushState({ v: 'host', pushed: true }, '', '#host'); show('host'); });
   $('go-join').addEventListener('click', () => {
     history.pushState({ v: 'join', pushed: true }, '', '#join'); show('join');
@@ -344,7 +344,7 @@
     if (host.stream) keepAwake(true);
   });
 
-  // ---------- 開頭 ----------
+  // ---------- startup ----------
   const params = new URLSearchParams(location.search);
   const preset = (params.get('code') || '').replace(/\D/g, '').slice(0, 6);
   if (preset) {

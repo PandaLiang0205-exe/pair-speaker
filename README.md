@@ -1,32 +1,32 @@
-# 傳聲筒
+# Tincan
 
-用另一台裝置播放這台的聲音。比如把 iPad 當成電腦的外接喇叭。不用安裝 App，兩台都用瀏覽器打開網頁就能用。
+Play one device's sound on another. Use an iPad as a speaker for your PC, for example. Both devices just open the page in a browser, so there's no app to install.
 
-## 怎麼用
+## How to use it
 
-1. **聲音來源（電腦）**：用 Chrome 或 Edge 打開網頁，按「生成代碼」→「開始並產生代碼」。
-   在跳出的視窗選「整個螢幕」，並打開「同時分享系統音訊」。只會傳聲音，不會傳畫面。
-2. **喇叭（手機、平板、另一台電腦）**：打開網頁，按「輸入代碼」，輸入六位數代碼，或用相機掃描 QR 碼。
-3. 按「連線並播放」。用滑桿調整增益，範圍 0% 到 600%，內建限幅器防止爆音。
+1. **On the device making the sound (a computer):** open the page in Chrome or Edge, click **Get a code**, then **Start and get a code**. When the browser asks what to share, pick **Entire screen** and turn on **Share system audio**. Only the sound is sent, not your screen.
+2. **On the device you want to hear it from (phone, tablet, another computer):** open the page, tap **Enter a code** and type the 6 digits. You can also scan the QR code with the camera.
+3. Tap **Connect**. Use the **Boost** slider to go up to 600%. A limiter keeps loud parts from clipping.
 
-## 運作方式
+## How it works
 
-- 代碼是來源端在 [PeerJS](https://peerjs.com/) 公用配對伺服器上的 ID。配對伺服器只負責讓兩台找到彼此。
-- 聲音透過 WebRTC 在兩台之間直接傳送，格式是 Opus 立體聲，最高 256 kbps。
-- 兩台連到同一個 Wi-Fi 最穩定。有些網路環境（例如公司網路、行動網路的對稱型 NAT）沒辦法直連，因為這個專案沒有架設 TURN 中繼伺服器。
+- The code is the sender's ID on the public [PeerJS](https://peerjs.com/) server. That server only introduces the two devices to each other.
+- The audio goes straight between the devices over WebRTC, as stereo Opus at up to 256 kbps.
+- It works best with both devices on the same Wi-Fi. Some networks (office networks, mobile data behind strict NAT) block direct connections, and Tincan doesn't run a TURN relay to get around that.
 
-## 限制
+## Limits
 
-- 只有電腦版的 Chrome 和 Edge 能分享系統聲音。在 Mac 上只能分享單一分頁的聲音。
-- iOS 的 Safari 只能當喇叭，沒辦法當聲音來源。
-- 喇叭端要停留在這個頁面。切到別的 App 或鎖定螢幕，聲音可能會停。回來後點一下「繼續播放」就好。
+- Only Chrome and Edge on a computer can share system audio. On a Mac they can only share a single tab's sound.
+- Safari on iPhone and iPad can play sound but can't send it.
+- Keep the page open on the device that's playing. If you switch apps or lock the screen, playback may stop. Tap **Tap to resume** when you come back.
 
-## 本機執行
+## Running it locally
 
-這是純靜態網頁，用任何靜態伺服器打開資料夾就能跑。分享聲音需要安全連線，所以要用 `localhost` 或 HTTPS。
+It's a static site, so any static file server works. Sharing audio needs a secure context, so use `localhost` or HTTPS.
 
-## 第三方元件
+## Third-party code
 
-- `vendor/peerjs.min.js`：PeerJS 1.5.4（MIT）
-- `vendor/qrcode.js`：qrcode-generator 1.4.4（MIT）
-- `fonts/plex-mono-digits.woff2`：IBM Plex Mono 數字子集（SIL OFL 1.1）
+- `vendor/peerjs.min.js`: PeerJS 1.5.4 (MIT)
+- `vendor/qrcode.js`: qrcode-generator 1.4.4 (MIT)
+- `fonts/bricolage-latin.woff2`: Bricolage Grotesque (SIL OFL 1.1)
+- `fonts/plex-mono-digits.woff2`: IBM Plex Mono, digits only (SIL OFL 1.1)
