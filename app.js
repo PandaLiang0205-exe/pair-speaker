@@ -3,6 +3,7 @@
 (() => {
   'use strict';
 
+  const VERSION = '1.3'; // bump on every release, together with the ?v= values in index.html
   const PREFIX = 'tincan-speaker-v1-';
   const $ = id => document.getElementById(id);
   const views = { home: $('v-home'), host: $('v-host'), join: $('v-join') };
@@ -348,6 +349,7 @@
   });
 
   // ---------- startup ----------
+  $('version').textContent = 'ver ' + VERSION;
   const params = new URLSearchParams(location.search);
   const preset = (params.get('code') || '').replace(/\D/g, '').slice(0, 6);
   if (preset) {
