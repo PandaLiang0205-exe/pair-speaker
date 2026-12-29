@@ -205,6 +205,8 @@
 
   // Web Audio: gain -> limiter -> meter -> output
   function setupAudio() {
+    // iOS treats Web Audio as ambient sound and mutes it in silent mode; playback ignores silent mode
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     if (join.ctx) { join.ctx.resume(); return; }
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const gain = ctx.createGain();
@@ -217,6 +219,7 @@
     applyGain();
     join.meter.run(an);
     ctx.onstatechange = () => { $('tap-play').hidden = ctx.state === 'running' || !join.call; };
+    ctx.resume(); // iOS can start the context suspended even inside a tap
   }
 
   const gainEl = $('gain');
