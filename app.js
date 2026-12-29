@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.3'; // bump on every release, together with the ?v= values in index.html
+  const VERSION = '1.4'; // bump on every release, together with the ?v= values in index.html
   const PREFIX = 'tincan-speaker-v1-';
   const $ = id => document.getElementById(id);
   const views = { home: $('v-home'), host: $('v-host'), join: $('v-join') };
@@ -203,6 +203,18 @@
   });
   input.addEventListener('focus', () => cellsBox.classList.add('focus'));
   input.addEventListener('blur', () => cellsBox.classList.remove('focus'));
+
+  // On-screen keys. The input has inputmode="none", so tablets don't open their own keyboard; a real keyboard still types.
+  $('keypad').addEventListener('mousedown', e => e.preventDefault()); // keep focus in the input
+  $('keypad').addEventListener('click', e => {
+    const btn = e.target.closest('[data-key]');
+    if (!btn) return;
+    const k = btn.dataset.key;
+    if (k === 'clear') input.value = '';
+    else if (k === 'delete') input.value = input.value.slice(0, -1);
+    else if (input.value.length < 6) input.value += k;
+    input.dispatchEvent(new Event('input'));
+  });
 
   // Web Audio: gain -> limiter -> meter -> output
   function setupAudio() {
